@@ -1,0 +1,5 @@
+{
+  "name": "SafeStop Toilet Finder",
+  "description": "A user interface for a mobile application called SafeStop, which helps users find toilets on their route. It features a map view, search functionality, and quick action buttons.",
+  "requestFramePermissions": []
+}
