@@ -35,8 +35,8 @@ const ActionButtons: React.FC<ActionButtonsComponentProps> = ({ onNavigate }) =>
             />
             <ActionButton 
                 icon={<PencilIcon className="h-7 w-7 text-gray-500" />} 
-                label="Report Issue"
-                onClick={() => onNavigate('Report Issue')} 
+                label="Feedback"
+                onClick={() => onNavigate('Feedback')} 
             />
         </div>
     );

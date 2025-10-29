@@ -6,29 +6,37 @@ const mockAlerts = [
     id: 1,
     type: 'closure',
     title: 'Temporarily Closed',
-    description: 'Shell Gas Station is closed for maintenance.',
-    time: '5m ago',
+    description: 'The main restroom at Indiranagar Metro Station is closed for urgent maintenance.',
+    time: '15m ago',
   },
   {
     id: 2,
     type: 'cleaning',
     title: 'Cleaning in Progress',
-    description: 'Restroom at City Park will be available soon.',
-    time: '1h ago',
+    description: 'Toilets at Kempegowda Bus Station (Majestic) are being cleaned. Expected to open in 30 mins.',
+    time: '45m ago',
   },
   {
     id: 3,
     type: 'favorite',
-    title: 'Favorite Available',
-    description: 'Starbucks on 123 Coffee Ave is now available.',
-    time: '3h ago',
+    title: 'Favorite Now Available',
+    description: 'The restroom at Orion Mall, a favorite of yours, is now available and clean.',
+    time: '2h ago',
+  },
+  {
+    id: 4,
+    type: 'warning',
+    title: 'High Traffic Warning',
+    description: 'Expect queues at Phoenix Marketcity due to the weekend rush.',
+    time: '4h ago',
   },
 ];
+
 
 // Set to true to test the empty state
 const noAlerts = false; 
 
-const alertStyles = {
+const alertStyles: { [key: string]: { icon: React.ComponentType<{ className?: string }>, iconBg: string, iconText: string } } = {
     closure: {
         icon: ExclamationIcon,
         iconBg: 'bg-red-100',
@@ -44,11 +52,17 @@ const alertStyles = {
         iconBg: 'bg-green-100',
         iconText: 'text-green-600',
     },
+    warning: {
+        icon: ExclamationIcon,
+        iconBg: 'bg-orange-100',
+        iconText: 'text-orange-600',
+    }
 };
 
+
 const AlertItem: React.FC<{ alert: typeof mockAlerts[0] }> = ({ alert }) => {
-    const styles = alertStyles[alert.type] || {};
-    const Icon = styles.icon || ExclamationIcon;
+    const styles = alertStyles[alert.type] || alertStyles.warning;
+    const Icon = styles.icon;
 
     return (
         <div className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50/80">

@@ -1,182 +1,163 @@
-import React, { useState } from 'react';
-import { ToiletIcon, StarIcon, DirectionsIcon, XIcon, ArrowsPointingInIcon } from './icons';
-import { Toilet } from './ListView'; // Re-use Toilet type for consistency
+
+
+import React, { useEffect, useRef } from 'react';
+import { Toilet } from './ListView';
+
+// Make TypeScript aware of the Leaflet global object from the CDN
+declare var L: any;
 
 // --- Data and Types ---
-// mockToilets is now managed by App.tsx
-
 const statusStyles = {
     'Available': { text: 'text-green-700', bg: 'bg-green-100', dot: 'bg-green-500', pin: 'bg-green-500' },
     'Needs Cleaning': { text: 'text-yellow-700', bg: 'bg-yellow-100', dot: 'bg-yellow-500', pin: 'bg-yellow-500' },
     'Occupied': { text: 'text-red-700', bg: 'bg-red-100', dot: 'bg-red-500', pin: 'bg-red-500' },
 };
 
-// --- Sub-components ---
+// --- Helper Functions for Map Content ---
 
-const StarRating: React.FC<{ rating: number }> = ({ rating }) => (
-    <div className="flex items-center">
-        {[...Array(5)].map((_, i) => (
-            <StarIcon key={i} className={`h-4 w-4 ${rating > i ? 'text-yellow-400' : 'text-gray-300'}`} />
-        ))}
-        <span className="text-xs text-gray-500 ml-1.5">{rating.toFixed(1)}</span>
-    </div>
-);
-
-const ToiletInfoCard: React.FC<{ toilet: Toilet; onClose: () => void; onGetDirections: () => void; }> = ({ toilet, onClose, onGetDirections }) => {
+const createPopupContent = (toilet: Toilet, isSaved: boolean): string => {
     const styles = statusStyles[toilet.status];
+    const starIcons = [...Array(5)].map((_, i) =>
+        `<svg class="h-4 w-4 ${toilet.rating > i ? 'text-yellow-400' : 'text-gray-300'}" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>`
+    ).join('');
 
-    return (
-        <div 
-            className="absolute z-20 p-4 bg-white rounded-2xl shadow-lg w-56 transform -translate-x-1/2 -translate-y-full -mt-4 animate-fade-in-up"
-            style={{ top: toilet.position.top, left: toilet.position.left }}
-            onClick={(e) => e.stopPropagation()} // Prevent map click from closing when card is clicked
-        >
-            {/* Caret pointing down */}
-            <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-4 h-4 -mb-2 transform rotate-45 bg-white"></div>
-            
-            <button onClick={onClose} className="absolute top-2 right-2 p-1 text-gray-400 hover:text-gray-600 focus:outline-none" aria-label="Close info card">
-                <XIcon className="w-4 h-4" />
-            </button>
-            
-            <h3 className="font-bold text-gray-800 text-md pr-4">{toilet.name}</h3>
-            <div className="flex items-center justify-between mt-2">
-                <StarRating rating={toilet.rating} />
-                <div className={`flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${styles.bg} ${styles.text}`}>
-                    <div className={`w-1.5 h-1.5 rounded-full ${styles.dot}`}></div>
-                    {toilet.status}
-                </div>
-            </div>
-            <button 
-                onClick={onGetDirections}
-                className="mt-4 w-full flex items-center justify-center gap-2 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400">
-                <DirectionsIcon className="h-5 w-5" />
-                <span className="text-sm font-semibold">Directions</span>
+    return `
+      <div class="w-56 font-sans">
+        <div class="flex justify-between items-start">
+            <h3 class="font-bold text-gray-800 text-md pr-4">${toilet.name}</h3>
+            <button id="save-btn-${toilet.id}" class="save-btn p-1 -mr-1 text-gray-400 hover:text-blue-500 focus:outline-none" aria-label="${isSaved ? `Remove ${toilet.name} from favorites` : `Save ${toilet.name} to favorites`}">
+                <svg class="w-5 h-5 ${isSaved ? 'text-blue-500' : ''}" fill="${isSaved ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
             </button>
         </div>
-    );
-};
-
-interface MapPinProps {
-    toilet: Toilet;
-    onClick: () => void;
-    isSelected: boolean;
-}
-
-const MapPin: React.FC<MapPinProps> = ({ toilet, onClick, isSelected }) => {
-    const pinColor = statusStyles[toilet.status].pin;
-    const selectedClasses = isSelected ? 'scale-125 z-10' : 'hover:scale-110';
-
-    return (
-        <button
-            className={`absolute transform -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 focus:outline-none`}
-            style={{ top: toilet.position.top, left: toilet.position.left }}
-            onClick={(e) => {
-                e.stopPropagation(); // Prevent the map's onClick from firing
-                onClick();
-            }}
-            aria-label={`Show details for ${toilet.name}`}
-        >
-             <div className={`w-10 h-10 flex items-center justify-center ${selectedClasses} transition-transform`}>
-                <div className={`absolute w-full h-full ${pinColor} rounded-full ${isSelected ? 'opacity-30 animate-ping-slow' : 'opacity-20'}`}></div>
-                <div className={`w-8 h-8 ${pinColor} rounded-full shadow-lg flex items-center justify-center`}>
-                    <ToiletIcon className="h-4 w-4 text-white" />
-                </div>
+        <div class="flex items-center justify-between mt-2">
+            <div class="flex items-center">
+                ${starIcons}
+                <span class="text-xs text-gray-500 ml-1.5">${toilet.rating.toFixed(1)}</span>
             </div>
+            <div class="flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${styles.bg} ${styles.text}">
+                <div class="w-1.5 h-1.5 rounded-full ${styles.dot}"></div>
+                ${toilet.status}
+            </div>
+        </div>
+        <button id="directions-btn-${toilet.id}" class="directions-btn mt-4 w-full flex items-center justify-center gap-2 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            <span class="text-sm font-semibold">Directions</span>
         </button>
-    );
+      </div>
+    `;
 };
+
 
 // --- Main Component ---
 
 interface MapViewProps {
-    onNavigateTo: (destination: string) => void;
+    onNavigateTo: (toilet: Toilet) => void;
     toilets: Toilet[];
+    onToggleSave: (id: number) => void;
+    savedToiletIds: number[];
 }
 
-const MapView: React.FC<MapViewProps> = ({ onNavigateTo, toilets }) => {
-    const [selectedToilet, setSelectedToilet] = useState<Toilet | null>(null);
-    const [isFullScreen, setIsFullScreen] = useState(false);
+const MapView: React.FC<MapViewProps> = ({ onNavigateTo, toilets, onToggleSave, savedToiletIds }) => {
+    const mapContainerRef = useRef<HTMLDivElement>(null);
+    const mapRef = useRef<any>(null);
+    const markersLayerRef = useRef<any>(null);
+    const userLocationMarkerRef = useRef<any>(null);
 
-    const handleMapClick = () => {
-        if (isFullScreen) {
-            setSelectedToilet(null);
-        } else {
-            setIsFullScreen(true);
+    // Initialize map
+    useEffect(() => {
+        if (mapContainerRef.current && !mapRef.current) {
+            const map = L.map(mapContainerRef.current, {
+                zoomControl: false,
+                attributionControl: false,
+            }).setView([12.9716, 77.5946], 11); // Central Bangalore, zoomed out for regional view
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            }).addTo(map);
+
+            mapRef.current = map;
+            markersLayerRef.current = L.featureGroup().addTo(map);
+            
+            // Add user location marker
+             const userIcon = L.divIcon({
+                html: `<div class="w-6 h-6 bg-blue-500 rounded-full border-4 border-white shadow-md animate-pulse"></div>`,
+                className: '',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12],
+            });
+            userLocationMarkerRef.current = L.marker(map.getCenter(), { icon: userIcon, zIndexOffset: 1000 }).addTo(map);
+
+            map.on('move', () => {
+                if(userLocationMarkerRef.current) {
+                    userLocationMarkerRef.current.setLatLng(map.getCenter());
+                }
+            });
         }
-    };
-    
-    const containerClasses = isFullScreen
-        ? 'absolute inset-0 w-full h-full rounded-none z-50 cursor-default'
-        : 'relative h-64 rounded-2xl cursor-pointer';
+        
+        return () => {
+             if (mapRef.current) {
+                mapRef.current.remove();
+                mapRef.current = null;
+            }
+        };
+    }, []);
+
+    // Update markers when toilets or saved status change
+    useEffect(() => {
+        if (!mapRef.current || !markersLayerRef.current) return;
+        
+        const markersLayer = markersLayerRef.current;
+        markersLayer.clearLayers();
+
+        toilets.forEach(toilet => {
+            const pinColor = statusStyles[toilet.status].pin;
+            const toiletIconSvg = `<svg class="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M20 0H4C2.9 0 2 0.9 2 2V6H22V2C22 0.9 21.1 0 20 0Z" /><path d="M17 8H3V15C3 19.97 7.03 24 12 24C16.97 24 21 19.97 21 15V8H17Z" /></svg>`;
+            
+            const icon = L.divIcon({
+                html: `
+                    <div class="relative flex items-center justify-center w-8 h-8">
+                        <div class="absolute w-full h-full ${pinColor} rounded-full opacity-30 animate-ping-slow"></div>
+                        <div class="w-8 h-8 ${pinColor} rounded-full shadow-lg flex items-center justify-center">
+                           ${toiletIconSvg}
+                        </div>
+                    </div>
+                `,
+                className: 'bg-transparent border-0',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16],
+            });
+
+            const marker = L.marker([toilet.position.lat, toilet.position.lng], { icon });
+
+            const isSaved = savedToiletIds.includes(toilet.id);
+            const popupContent = createPopupContent(toilet, isSaved);
+
+            marker.bindPopup(popupContent, { offset: [0, -10] });
+            
+            marker.on('popupopen', (e) => {
+                const popupElement = e.popup.getElement();
+                if (!popupElement) return;
+
+                const directionsBtn = popupElement.querySelector(`#directions-btn-${toilet.id}`);
+                directionsBtn?.addEventListener('click', () => onNavigateTo(toilet));
+
+                const saveBtn = popupElement.querySelector(`#save-btn-${toilet.id}`);
+                saveBtn?.addEventListener('click', () => onToggleSave(toilet.id));
+            });
+
+            markersLayer.addLayer(marker);
+        });
+
+    }, [toilets, savedToiletIds, onNavigateTo, onToggleSave]);
 
     return (
-        <div 
-            className={`${containerClasses} bg-slate-100 overflow-hidden transition-all duration-300`} 
-            onClick={handleMapClick}
-        >
-             {isFullScreen && (
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        setIsFullScreen(false);
-                    }}
-                    className="absolute top-6 right-6 z-50 p-2 bg-white/80 rounded-full text-gray-700 backdrop-blur-sm hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    aria-label="Collapse map"
-                >
-                    <ArrowsPointingInIcon className="w-6 h-6" />
-                </button>
-            )}
-
-            {/* Faint map lines */}
-            <div className="absolute top-1/2 left-1/2 w-[200%] h-px bg-gray-300/70 -translate-x-1/2 -translate-y-1/2 rotate-45"></div>
-            <div className="absolute top-1/2 left-1/2 w-[200%] h-px bg-gray-300/70 -translate-x-1/2 -translate-y-1/2 -rotate-[60deg]"></div>
-            <div className="absolute top-1/2 left-1/2 w-[200%] h-px bg-gray-300/70 -translate-x-1/2 -translate-y-1/2 rotate-12"></div>
-
-            {/* User Location */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                <div className="w-6 h-6 bg-blue-500 rounded-full border-4 border-white shadow-md animate-pulse"></div>
-            </div>
-            
-            {/* Toilet Pins */}
-            {toilets.map(toilet => (
-                <MapPin 
-                    key={toilet.id} 
-                    toilet={toilet}
-                    onClick={() => setSelectedToilet(toilet)}
-                    isSelected={selectedToilet?.id === toilet.id}
-                />
-            ))}
-
-            {/* Info Card */}
-            {selectedToilet && (
-              <ToiletInfoCard 
-                toilet={selectedToilet} 
-                onClose={() => setSelectedToilet(null)} 
-                onGetDirections={() => onNavigateTo(selectedToilet.name)}
-              />
-            )}
-
-
-            {/* Add custom animations for the info card */}
+        <div className="relative h-64">
+            <div ref={mapContainerRef} className="h-full w-full rounded-2xl z-0" />
             <style>
                 {`
-                @keyframes fade-in-up {
-                    0% {
-                        opacity: 0;
-                        transform: translate(-50%, -90%);
-                    }
-                    100% {
-                        opacity: 1;
-                        transform: translate(-50%, -100%);
-                    }
-                }
-                .animate-fade-in-up {
-                    animation: fade-in-up 0.2s ease-out forwards;
-                }
-
                 @keyframes ping-slow {
                     75%, 100% {
-                      transform: scale(1.5);
+                      transform: scale(2);
                       opacity: 0;
                     }
                 }

@@ -5,11 +5,23 @@ interface EditProfileViewProps {
     userName: string;
     userPhone: string;
     onBack: () => void;
+    logActivity: (type: string, data: Record<string, any>) => void;
 }
 
-const EditProfileView: React.FC<EditProfileViewProps> = ({ userName, userPhone, onBack }) => {
+const EditProfileView: React.FC<EditProfileViewProps> = ({ userName, userPhone, onBack, logActivity }) => {
     const [name, setName] = useState(userName);
     const [phone, setPhone] = useState(userPhone);
+
+    const handleSaveChanges = () => {
+        logActivity('Profile Update', {
+            oldName: userName,
+            newName: name,
+            oldPhone: userPhone,
+            newPhone: phone,
+        });
+        // In a real app, you would also update the parent state here
+        onBack();
+    };
 
     return (
         <div className="absolute inset-0 bg-white z-50 flex flex-col animate-slide-in">
@@ -69,7 +81,7 @@ const EditProfileView: React.FC<EditProfileViewProps> = ({ userName, userPhone, 
             {/* Footer Button */}
             <footer className="p-6 border-t border-gray-200 flex-shrink-0">
                 <button
-                    onClick={onBack} // For now, just go back. A real app would save the data.
+                    onClick={handleSaveChanges}
                     className="w-full py-4 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                 >
                     Save Changes

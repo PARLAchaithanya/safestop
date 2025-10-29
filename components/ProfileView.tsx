@@ -2,16 +2,17 @@ import React from 'react';
 import { 
     UserCircleIcon, 
     UserIcon, 
-    StarIcon, 
+    BookmarkIcon, 
     CreditCardIcon, 
     BellIcon, 
     QuestionMarkCircleIcon, 
     LogoutIcon,
-    ChevronRightIcon
+    ChevronRightIcon,
+    DocumentTextIcon
 } from './icons';
 
 interface ProfileListItemProps {
-    icon: React.ComponentType<{ className?: string }>;
+    icon: React.ComponentType<{ className?: string, isSaved?: boolean }>;
     label: string;
     iconBgColor: string;
     iconTextColor: string;
@@ -39,11 +40,13 @@ interface ProfileViewProps {
 const ProfileView: React.FC<ProfileViewProps> = ({ userName, userPhone, onLogout, onNavigate }) => {
     const profileItems = [
         { icon: UserIcon, label: 'Edit Profile', bgColor: 'bg-blue-100', textColor: 'text-blue-600', action: () => onNavigate('Edit Profile') },
+        { icon: BookmarkIcon, label: 'My Favorites', bgColor: 'bg-yellow-100', textColor: 'text-yellow-600', action: () => onNavigate('My Favorites') },
         { icon: CreditCardIcon, label: 'Payment Methods', bgColor: 'bg-green-100', textColor: 'text-green-600', action: () => onNavigate('Payment Methods') },
         { icon: BellIcon, label: 'Notifications', bgColor: 'bg-purple-100', textColor: 'text-purple-600', action: () => onNavigate('Alerts') },
     ];
     
     const supportItems = [
+        { icon: DocumentTextIcon, label: 'Activity Log', bgColor: 'bg-indigo-100', textColor: 'text-indigo-600', action: () => onNavigate('Activity Log') },
         { icon: QuestionMarkCircleIcon, label: 'Help & Support', bgColor: 'bg-gray-100', textColor: 'text-gray-600', action: () => onNavigate('Help & Support') },
         { icon: LogoutIcon, label: 'Logout', bgColor: 'bg-red-100', textColor: 'text-red-600', isLogout: true, action: onLogout },
     ]

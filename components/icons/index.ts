@@ -25,3 +25,5 @@ export { default as ChevronLeftIcon } from './ChevronLeftIcon';
 export { default as PlusIcon } from './PlusIcon';
 export { default as CashIcon } from './CashIcon';
 export { default as UpiIcon } from './UpiIcon';
+export { default as BookmarkIcon } from './BookmarkIcon';
+export { default as DocumentTextIcon } from './DocumentTextIcon';

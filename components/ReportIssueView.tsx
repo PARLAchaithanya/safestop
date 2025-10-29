@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CameraIcon, CheckCircleIcon } from './icons';
+import { Toilet } from './ListView';
 
 const issueTypes = [
   { id: 'cleaning', label: 'Needs Cleaning' },
@@ -11,15 +12,26 @@ const issueTypes = [
 
 interface ReportIssueViewProps {
     onSubmitted: () => void;
+    logActivity: (type: string, data: Record<string, any>) => void;
+    toilets: Toilet[];
 }
 
-const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted }) => {
+const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted, logActivity, toilets }) => {
+  const [selectedLocation, setSelectedLocation] = useState<string>(toilets.length > 0 ? toilets[0].name : '');
   const [selectedIssue, setSelectedIssue] = useState<string | null>(null);
+  const [description, setDescription] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedIssue) return;
+    if (!selectedIssue || !selectedLocation) return;
+    
+    logActivity('Feedback Submitted', {
+        location: selectedLocation,
+        issue: selectedIssue,
+        description: description,
+    });
+
     setSubmitted(true);
     setTimeout(() => {
         onSubmitted();
@@ -30,7 +42,7 @@ const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted }) => {
     return (
         <div className="flex flex-col items-center justify-center text-center h-full text-gray-600 animate-fade-in">
             <CheckCircleIcon className="w-24 h-24 text-green-500 mb-4" />
-            <h3 className="text-xl font-bold text-gray-800">Report Submitted!</h3>
+            <h3 className="text-xl font-bold text-gray-800">Feedback Submitted!</h3>
             <p className="text-md mt-1">Thank you for helping us keep SafeStop safe and clean.</p>
         </div>
     );
@@ -38,17 +50,33 @@ const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted }) => {
 
   return (
     <div className="animate-fade-in">
-      <h2 className="text-xl font-bold text-gray-800 mb-5">Report an Issue</h2>
+      <h2 className="text-xl font-bold text-gray-800 mb-5">Submit Feedback</h2>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-          <input
-            type="text"
-            id="location"
-            defaultValue="Starbucks - 123 Coffee Ave"
-            readOnly
-            className="w-full bg-gray-100/80 rounded-xl py-3 px-4 text-gray-500 cursor-not-allowed border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+           <div className="relative">
+            <select
+                id="location"
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="w-full bg-gray-100/80 rounded-xl py-3 px-4 text-gray-700 border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-10"
+            >
+                {toilets.length > 0 ? (
+                    toilets.map(toilet => (
+                        <option key={toilet.id} value={toilet.name}>
+                            {toilet.name}
+                        </option>
+                    ))
+                ) : (
+                    <option disabled>No locations available</option>
+                )}
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                </svg>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -72,6 +100,8 @@ const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted }) => {
             <textarea
                 id="description"
                 rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
                 placeholder="Provide more details..."
                 className="w-full bg-gray-100/80 rounded-xl py-3 px-4 text-gray-700 placeholder-gray-500 border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
             ></textarea>
@@ -91,9 +121,9 @@ const ReportIssueView: React.FC<ReportIssueViewProps> = ({ onSubmitted }) => {
         <button
           type="submit"
           className="w-full py-4 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
-          disabled={!selectedIssue}
+          disabled={!selectedIssue || !selectedLocation}
         >
-          Submit Report
+          Submit Feedback
         </button>
       </form>
        {/* Add custom animations */}

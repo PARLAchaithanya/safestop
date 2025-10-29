@@ -1,5 +1,5 @@
 import React from 'react';
-import { StarIcon, DirectionsIcon } from './icons';
+import { StarIcon, DirectionsIcon, BookmarkIcon } from './icons';
 import SearchBar from './SearchBar';
 
 export interface Toilet {
@@ -9,7 +9,7 @@ export interface Toilet {
   distance: string;
   rating: number;
   status: 'Available' | 'Needs Cleaning' | 'Occupied';
-  position: { top: string; left: string };
+  position: { lat: number; lng: number };
 }
 
 const statusStyles = {
@@ -27,12 +27,19 @@ const StarRating: React.FC<{ rating: number }> = ({ rating }) => (
     </div>
 );
 
-const ToiletListItem: React.FC<{ toilet: Toilet, onGetDirections: () => void }> = ({ toilet, onGetDirections }) => {
+interface ToiletListItemProps {
+    toilet: Toilet;
+    onGetDirections: () => void;
+    onToggleSave: (id: number) => void;
+    isSaved: boolean;
+}
+
+export const ToiletListItem: React.FC<ToiletListItemProps> = ({ toilet, onGetDirections, onToggleSave, isSaved }) => {
     const styles = statusStyles[toilet.status] || statusStyles['Occupied'];
 
     return (
-        <div className="flex items-center gap-4 bg-gray-50/80 p-4 rounded-2xl hover:bg-white hover:shadow-md transition-all duration-200">
-            <div className="flex-grow">
+        <div className="flex items-center gap-4 bg-gray-50/80 p-4 rounded-2xl hover:bg-white hover:shadow-md transition-all duration-200 relative">
+            <div className="flex-grow pr-8">
                 <div className="flex justify-between items-start">
                     <h3 className="font-bold text-gray-800 text-md">{toilet.name}</h3>
                     <p className="text-sm text-gray-500 whitespace-nowrap">{toilet.distance}</p>
@@ -46,6 +53,13 @@ const ToiletListItem: React.FC<{ toilet: Toilet, onGetDirections: () => void }> 
                     </div>
                 </div>
             </div>
+             <button
+                onClick={() => onToggleSave(toilet.id)}
+                className="absolute top-3 right-3 p-1 text-gray-400 hover:text-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400 rounded-full"
+                aria-label={isSaved ? `Remove ${toilet.name} from favorites` : `Save ${toilet.name} to favorites`}
+            >
+                <BookmarkIcon className={`w-6 h-6 ${isSaved ? 'text-blue-500' : ''}`} isSaved={isSaved} />
+            </button>
             <button 
               onClick={onGetDirections}
               aria-label={`Get directions to ${toilet.name}`}
@@ -57,20 +71,29 @@ const ToiletListItem: React.FC<{ toilet: Toilet, onGetDirections: () => void }> 
 }
 
 interface ListViewProps {
-  onNavigateTo: (destination: string) => void;
+  onNavigateTo: (toilet: Toilet) => void;
   toilets: Toilet[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  onToggleSave: (id: number) => void;
+  savedToiletIds: number[];
 }
 
-const ListView: React.FC<ListViewProps> = ({ onNavigateTo, toilets, searchQuery, onSearchChange }) => {
+const ListView: React.FC<ListViewProps> = ({ onNavigateTo, toilets, searchQuery, onSearchChange, onToggleSave, savedToiletIds }) => {
     return (
         <div className="space-y-4">
             <h2 className="text-xl font-bold text-gray-800">Nearby Toilets</h2>
             <SearchBar value={searchQuery} onChange={onSearchChange} />
             <div className="flex flex-col gap-3">
                 {toilets.length > 0 ? (
-                    toilets.map(toilet => <ToiletListItem key={toilet.id} toilet={toilet} onGetDirections={() => onNavigateTo(toilet.name)} />)
+                    toilets.map(toilet => 
+                        <ToiletListItem 
+                            key={toilet.id} 
+                            toilet={toilet} 
+                            onGetDirections={() => onNavigateTo(toilet)}
+                            onToggleSave={onToggleSave}
+                            isSaved={savedToiletIds.includes(toilet.id)}
+                        />)
                 ) : (
                     <div className="text-center py-10 text-gray-500">
                         <p className="font-semibold">No results found</p>

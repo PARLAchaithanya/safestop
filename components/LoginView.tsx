@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 
 interface LoginViewProps {
     onLogin: (name: string, phone: string) => void;
+    logActivity: (type: string, data: Record<string, any>) => void;
 }
 
-const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
+const LoginView: React.FC<LoginViewProps> = ({ onLogin, logActivity }) => {
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
 
@@ -18,6 +19,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
         e.preventDefault();
         // Final validation before login
         if (name && phone.length === 10) {
+            logActivity('Login', { name, phone });
             onLogin(name, phone);
         }
     };
